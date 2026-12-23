@@ -3,6 +3,7 @@ public static class Sim
 {
     public static double Now;               // real time, which also drives the sound card
     public static bool AudioClockRuns = true; // false: a platform where AudioSettings.dspTime never moves
+    public static bool QueuedCountsAsPlaying = true; // false: isPlaying stays false until a scheduled clip starts
     public static HashSet<string> Missing = new();
     public static HashSet<string> Broken = new();
     public static Dictionary<string, double> LoadSeconds = new();
@@ -76,7 +77,7 @@ namespace UnityEngine
         public int Plays;
         private double End => StartedAt + clip.length;
         public bool Audible => Sim.Now >= StartedAt && Sim.Now < End;
-        public bool isPlaying => !double.IsPositiveInfinity(StartedAt) && Sim.Now < End;
+        public bool isPlaying => !double.IsPositiveInfinity(StartedAt) && Sim.Now < End && (Sim.QueuedCountsAsPlaying || Sim.Now >= StartedAt);
         public float time => Audible ? (float)(Sim.Now - StartedAt) : 0f;
         public int timeSamples => (int)(time * 44100);
         public void PlayScheduled(double at) => Begin(at + (Sim.Now - AudioSettings.dspTime));

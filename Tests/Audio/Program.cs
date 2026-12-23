@@ -26,6 +26,10 @@ static class Program
         foreach (var pair in Loops) Sim.Lengths["Audio/" + pair.Key] = OggSeconds(pair.Key);
         LoopsStayOnTheBeat(true);
         LoopsStayOnTheBeat(false);
+        Sim.QueuedCountsAsPlaying = false;
+        LoopsStayOnTheBeat(true);
+        HiddenTab();
+        Sim.QueuedCountsAsPlaying = true;
         SceneChanges();
         SlowLoading();
         HiddenTab();

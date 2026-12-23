@@ -192,6 +192,7 @@ public sealed class MusicDirector : MonoBehaviour
         private bool clockRuns;
         private int active;
         private double passStart;
+        private float retryAt;
 
         public static LoopPlayer Create(GameObject owner, Track track)
         {
@@ -235,7 +236,9 @@ public sealed class MusicDirector : MonoBehaviour
             // Not started yet, or both passes ran out while a hidden browser tab was asleep.
             if (!playing || (!sources[0].isPlaying && !sources[1].isPlaying))
             {
-                if (!Wanted) return;
+                // Give a pass time to begin: some browsers may not call a queued clip "playing" until it does.
+                if (!Wanted || Time.unscaledTime < retryAt) return;
+                retryAt = Time.unscaledTime + 1f;
                 playing = true;
                 queued = false;
                 active = 0;
