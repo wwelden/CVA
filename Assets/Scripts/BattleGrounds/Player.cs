@@ -175,7 +175,7 @@ public class Player : MonoBehaviour
             SelectSalsa();
         }
         // The food buttons click by themselves; give the number keys the same sound.
-        if (selectedFood.GetFood() != before) GameAudio.Play(Sfx.Click, 0.6f);
+        if (selectedFood.GetFood() != before) GameAudio.PlayAdded(Sfx.Click, 0.6f);
     }
 
     public int GetSelectedCost()

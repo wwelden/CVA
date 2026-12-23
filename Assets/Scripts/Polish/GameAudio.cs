@@ -76,13 +76,34 @@ public sealed class GameAudio : MonoBehaviour
         if (clip == null) return;
         lastPlayed[sfx] = now;
 
-        AudioSource source = instance.pool[instance.next];
-        instance.next = (instance.next + 1) % instance.pool.Count;
+        AudioSource source = instance.FreeSource();
         source.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
         source.PlayOneShot(clip, volume * SfxVolume);
 
         // Fanfares and big moments get the room to themselves.
-        if (IsFanfare(sfx)) MusicDirector.Duck(clip.length);
+        if (IsFanfare(sfx) && volume * SfxVolume > 0f) MusicDirector.Duck(clip.length);
+    }
+
+    // For moments that were silent in the original game but share a sound it did have.
+    public static void PlayAdded(Sfx sfx, float volume = 1f, float pitchJitter = 0.06f)
+    {
+        if (!OriginalAudio.Enabled) Play(sfx, volume, pitchJitter);
+    }
+
+    // A source with nothing playing, because setting its pitch would bend a sound already on it.
+    // With every source busy, it's the one used longest ago.
+    private AudioSource FreeSource()
+    {
+        int pick = next;
+        for (int i = 0; i < pool.Count; i++)
+        {
+            int candidate = (next + i) % pool.Count;
+            if (pool[candidate].isPlaying) continue;
+            pick = candidate;
+            break;
+        }
+        next = (pick + 1) % pool.Count;
+        return pool[pick];
     }
 
     // Ticks once per second over the last seconds of a countdown.

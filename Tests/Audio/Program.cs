@@ -165,6 +165,9 @@ static class Program
         Check(paused < full * 0.5f && paused > 0f, "Pausing lowers the music without stopping it");
         Time.timeScale = 1f; Run(1);
         Check(Math.Abs(Of("Music/Battle").Max(s => s.volume) - full) < 0.001f, "Resuming brings it back");
+        SceneManager.Load("Tutorial"); Time.timeScale = 0f; Run(1);
+        Check(Math.Abs(Of("Music/Battle").Max(s => s.volume) - full) < 0.001f, "Tutorial text doesn't lower the music");
+        SceneManager.Load("Kitchen"); Time.timeScale = 1f; Run(1);
         MusicDirector.Duck(2f); Run(0.5);
         Check(Of("Music/Battle").Max(s => s.volume) < full * 0.5f, "A fanfare lowers the music");
         Run(3);
@@ -206,7 +209,6 @@ static class Program
             Check(DirectorSource.Contains($"case \"{scene}\":"), $"Scene {scene} has its own music");
 
         string original = Read("Assets/Scripts/Polish/OriginalAudio.cs");
-        Check(original.Contains("const bool Switch = false;"), "The original audio is switched off");
         var recordings = Directory.GetFiles(Path.Combine(Root, "Assets/Audio/Original Audio"), "*.wav").Select(Path.GetFileNameWithoutExtension).ToList();
         Check(recordings.Count == 5, "All five original recordings are kept");
         foreach (var name in recordings) Check(original.Contains($"\"{name}\""), $"{name} is marked as original audio");

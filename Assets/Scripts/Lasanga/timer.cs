@@ -57,8 +57,9 @@ public class timer : MonoBehaviour {
     }
 
     public void EndGame(){
-         // Dropped food can call this again after the game is already over.
-         if (!gameOver) GameAudio.Play(Sfx.Fail, 0.7f, 0f);
+         // Food still falling can call this again after the game is over.
+         if (gameOver) return;
+         GameAudio.Play(Sfx.Fail, 0.7f, 0f);
          gameOver = true;
          losePanel.SetActive(true);
          PlayerPrefs.SetInt("inMinigame", 0);

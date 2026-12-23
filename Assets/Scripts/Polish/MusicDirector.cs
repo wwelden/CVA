@@ -47,6 +47,7 @@ public sealed class MusicDirector : MonoBehaviour
     private LoopPlayer ambience;
     private float level = 1f;
     private float fanfareUntil;
+    private bool textStopsTime;
 
     private void Awake()
     {
@@ -76,6 +77,8 @@ public sealed class MusicDirector : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Additive) return;
+        // Tutorials stop time for every line of text, which isn't a pause.
+        textStopsTime = scene.name.EndsWith("Tutorial");
         Track nextMusic;
         Track nextAmbience = null;
         switch (scene.name)
@@ -151,7 +154,7 @@ public sealed class MusicDirector : MonoBehaviour
     {
         RetireOldTracks();
 
-        float target = Time.timeScale == 0f ? PausedLevel : 1f;
+        float target = Time.timeScale == 0f && !textStopsTime ? PausedLevel : 1f;
         if (Time.unscaledTime < fanfareUntil) target = Mathf.Min(target, FanfareLevel);
         level = Mathf.MoveTowards(level, target, Time.unscaledDeltaTime * (target < level ? 6f : 1.5f));
 
