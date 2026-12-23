@@ -141,7 +141,8 @@ public sealed class GameAudio : MonoBehaviour
             if (clip == null) break;
             list.Add(clip);
         }
-        if (list.Count == 0) Debug.LogWarning("No recording for sound effect " + sfx);
+        // Syrup is silent for now. Adding Syrup_1.wav is all it takes to give it a sound.
+        if (list.Count == 0 && sfx != Sfx.Syrup) Debug.LogWarning("No recording for sound effect " + sfx);
         recordings[sfx] = list.ToArray();
         return recordings[sfx];
     }

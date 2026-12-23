@@ -27,7 +27,6 @@ The game's first recordings are in [Original Audio](Original%20Audio/README.md).
 | Place | `uWKsNMHgPrjJ65cXfQoM`, `zOYiwTAvMIyWtI0lxeJH`, `uKoGrpzMKLNtXKJJuF7e` |
 | Throw | `LdCaWbLIZROV88KP1EI5`, `MBreeO9swx8FwVIx7Ht5`, `RjMJDb5E5CehH7Dk6Wkb` |
 | Splat | `IXHSALODZz10MvFnyBSo`, `78cxWjcPKIIYifHFs72N`, `g3OOj13fzNWoXMXglGhy`, `h4e6eu2tPJysRQCBG7As` |
-| Syrup (each file layers two recordings) | `OI3YpHus3AWFWqBWPkb6` + `RIacgT6jDa1a13YNO8AH`, `GAsTIopC8KwHyyQhqLl6` + `9ucEkXR9BxiiitDpGcSc`, `TxC32MbfSf0mcs1stHQc` + `u9cxCKTHcrbll7gghCLN` |
 | AlienHit | `f8Riqgddfqm6ZLIwJ7Gh`, `oKB0x2rC0Foaz31pkSUw`, `MVNTUtMOk3Np1icS2IZn`, `0TZtsj8YxSvraQGqGwlq` |
 | AlienDie | `cPEn4x52UzdIxdJvgy99`, `btp5bY7kl4YWsjo2prGL`, `gaOorPgElR952Vpm9lXV`, `rxfH1B30zmWSQixA6Wz6` |
 | Error | `wmnMhqJ7lWLxfAUx0bfY`, `JHTpGtMPcrNlG2pMnOYE` |

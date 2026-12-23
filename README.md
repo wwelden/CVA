@@ -109,7 +109,7 @@ The game's artwork was redrawn in a single cartoon style, with an original Pantr
 The chefs' side is a small trattoria band: accordion, mandolin, upright bass, and pots and pans. The aliens bring theremins and ray guns. The band speeds up for the last 40 seconds of a wave.
 
 - `Assets/Scripts/Polish/MusicDirector.cs` picks each scene's music and background sounds and crossfades between them.
-- `Assets/Scripts/Polish/GameAudio.cs` plays sound effects. To add a variation, put `<Effect>_<number>.wav` in `Assets/Resources/Audio/Sfx`, using the next free number.
+- `Assets/Scripts/Polish/GameAudio.cs` plays sound effects. To add a variation, put `<Effect>_<number>.wav` in `Assets/Resources/Audio/Sfx`, using the next free number. Syrup has no sound yet, so it needs a `Syrup_1.wav`.
 - [Audio credits](Assets/Audio/CREDITS.md) lists where every file came from.
 
 The original music and sound effects are kept but switched off. To bring them back, set `Switch` to `true` in `Assets/Scripts/Polish/OriginalAudio.cs`; see [Original audio](Assets/Audio/Original%20Audio/README.md).
