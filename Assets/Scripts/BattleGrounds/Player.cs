@@ -152,6 +152,7 @@ public class Player : MonoBehaviour
     }
 
     public void PlaceFoodWithKey(){
+        string before = selectedFood.GetFood();
         if(Input.GetKeyDown(KeyCode.Alpha1)){
             SelectPie();
         }
@@ -173,6 +174,8 @@ public class Player : MonoBehaviour
         if(Input.GetKeyDown(KeyCode.Alpha6) && GameData.waveNumber >= 5){
             SelectSalsa();
         }
+        // The food buttons click by themselves; give the number keys the same sound.
+        if (selectedFood.GetFood() != before) GameAudio.Play(Sfx.Click, 0.6f);
     }
 
     public int GetSelectedCost()

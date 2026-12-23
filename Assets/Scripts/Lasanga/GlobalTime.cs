@@ -26,10 +26,13 @@ public class GlobalTime : MonoBehaviour
         timer = PlayerPrefs.GetFloat("Timer");
         clock.text = timer.ToString().Split('.')[0];
           if (timer > 0){
+            float before = timer;
             timer -= Time.deltaTime;
                if (timer < 0) {
                timer = 0;
               } 
+            // Minigames have a countdown of their own.
+            if (inMinigame == 0) GameAudio.CountdownTick(before, timer);
             PlayerPrefs.SetFloat("Timer", timer);
         }
 

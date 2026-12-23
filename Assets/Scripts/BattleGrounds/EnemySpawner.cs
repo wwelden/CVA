@@ -14,6 +14,8 @@ public class EnemySpawner : MonoBehaviour
     public int enemyCount = 0;
     public float waveTime = 120f;
     public int WaveCount = 1;
+    private const float RushSeconds = 40f;
+    private bool rushing;
 
     public List<Enemy> enemies = new List<Enemy>();
     public List<Shooter> shooters = new List<Shooter>();
@@ -59,6 +61,7 @@ public class EnemySpawner : MonoBehaviour
             GameData.enemies.Add(enemy);
             // enemies.Add(enemy);
         }
+        if (Random.value < 0.35f) GameAudio.Play(Sfx.AlienChatter, 0.35f, 0.15f);
     }
     public Vector2 GridSpawning()
     {
@@ -75,12 +78,14 @@ public class EnemySpawner : MonoBehaviour
         Shooter shooter = Instantiate(shooterPrefab, GridSpawning(), Quaternion.identity);
         GameData.shooters.Add(shooter);
         // shooters.Add(shooter);
+        GameAudio.Play(Sfx.AlienChatter, 0.35f, 0.15f);
     }
     public void SpawnBrute()
     {
         Brute brute = Instantiate(brutePrefab, GridSpawning(), Quaternion.identity);
         GameData.brutes.Add(brute);
         // brutes.Add(brute);
+        GameAudio.Play(Sfx.BruteRoar, 0.6f);
     }
     public bool AllEnemiesDead()
     {
@@ -98,6 +103,13 @@ public class EnemySpawner : MonoBehaviour
         enemyCount = updateEnemyCount();
         waveTime -= Time.deltaTime;
         GameData.globalWaveTime = waveTime;
+        // Tutorials share this spawner; only a real battle builds to a final rush.
+        if (!rushing && waveTime <= RushSeconds && gameObject.scene.name == "Kitchen")
+        {
+            rushing = true;
+            GameAudio.Play(Sfx.FinalRush, 0.8f, 0f);
+            MusicDirector.StartRush();
+        }
         if (waveTime <= 0)
         {
             endSpawning();
@@ -107,6 +119,7 @@ public class EnemySpawner : MonoBehaviour
                 GameData.waveNumber++;
                 GameData.playerScore += 1000;
                 GameData.isFast = false;
+                GameAudio.Play(Sfx.WaveClear, 0.8f, 0f);
                 SceneFader.Load("WaveTransition");
             }
         }

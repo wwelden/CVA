@@ -22,11 +22,14 @@ public class timer : MonoBehaviour {
     void Update(){
       if(!gameOver){
         if (countdown > 0){
+            float before = countdown;
             countdown -= Time.deltaTime;
+            GameAudio.CountdownTick(before, countdown);
         }
 
         if (countdown < 0){
             winPanel.SetActive(true);
+            GameAudio.Play(Sfx.Success, 0.7f, 0f);
             gameOver = true;
            
             if (plate.GetComponent<plateMovement>().stack.Count <= 3){
@@ -54,6 +57,8 @@ public class timer : MonoBehaviour {
     }
 
     public void EndGame(){
+         // Dropped food can call this again after the game is already over.
+         if (!gameOver) GameAudio.Play(Sfx.Fail, 0.7f, 0f);
          gameOver = true;
          losePanel.SetActive(true);
          PlayerPrefs.SetInt("inMinigame", 0);

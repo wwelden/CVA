@@ -12,6 +12,7 @@ public class AudioManager : MonoBehaviour
 
 
     private void Start(){
+        if (!OriginalAudio.Enabled) return; // the new music is in MusicDirector
         musicSource.clip = background;
         musicSource.loop = true;
         musicSource.Play();

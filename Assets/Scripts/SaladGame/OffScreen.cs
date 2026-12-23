@@ -26,6 +26,7 @@ public class OffScreen : MonoBehaviour
     void OnCollisionEnter2D(Collision2D collision){
         if(collision.gameObject.tag == "Cabbage" || collision.gameObject.tag == "Brussel Sprout"|| collision.gameObject.tag == "Bok Choy"|| collision.gameObject.tag == "Tomato"){
             lives--;
+            GameAudio.Play(lives == 0 ? Sfx.Fail : Sfx.Error, 0.7f, 0f);
             livesText.text = $"LIVES: {lives}";
             Destroy(collision.gameObject);
             if(lives == 0){

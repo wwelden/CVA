@@ -31,3 +31,8 @@ jobs:
       # This is an assertion executable, so dotnet test would not run its checks.
       - name: Run gameplay unit tests
         run: dotnet run --project Check.csproj --configuration Release
+
+      - name: Run audio checks
+        if: ${{ !cancelled() }}
+        working-directory: Tests/Audio
+        run: dotnet run --project Check.csproj --configuration Release

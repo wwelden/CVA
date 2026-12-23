@@ -47,6 +47,7 @@ public class TextScript : MonoBehaviour
     }
 
     public void Complete(){
+        GameAudio.Play(score > 0 ? Sfx.Success : Sfx.Fail, 0.7f, 0f);
         Debug.Log("Game Over");
         int oldScore = PlayerPrefs.GetInt("Pie", 0);
         oldScore+=score;
