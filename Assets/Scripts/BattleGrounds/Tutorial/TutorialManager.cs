@@ -92,6 +92,7 @@ public class TutorialManager : MonoBehaviour
         tutorialText.text = "Good luck!\n (Press enter when you are ready!)";
         Wait();
         yield return new WaitForSeconds(0.5f);
+        MusicDirector.EndTutorialText();
         enemySpawner.enabled = true;
         gameManager.paused = false;
         gameManager.ResetBackground();

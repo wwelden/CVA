@@ -137,6 +137,16 @@ static class Program
         Check(Sim.Sources.Where(s => s.clip.Path.StartsWith("Audio/Music/")).All(s => s.clip.Path == "Audio/Music/Battle"),
             "Only the last requested track is left playing");
 
+        Restart("MainMenu");
+        Sim.LoadSeconds["Audio/Music/Space"] = 1;
+        Sim.LoadSeconds["Audio/Music/KitchenPrep"] = 5;
+        Run(2);
+        SceneManager.Load("CutScene"); Run(0.5);
+        SceneManager.Load("KitchenPrep");
+        Run(4, () => Check(!Audible("Music/Space") && Audible("Music/MainMenu"), "A skipped scene's music never starts"));
+        Run(4);
+        Check(Audible("Music/KitchenPrep") && Of("Music/MainMenu").Count == 0, "The scene the player reached gets its music");
+
         Sim.Broken.Add("Audio/Music/GameOver");
         SceneManager.Load("GameOver"); Run(3);
         Check(!AnyMusic(), "A track that fails to load still ends the old one");
@@ -171,6 +181,8 @@ static class Program
         Check(Math.Abs(Of("Music/Battle").Max(s => s.volume) - full) < 0.001f, "Resuming brings it back");
         SceneManager.Load("Tutorial"); Time.timeScale = 0f; Run(1);
         Check(Math.Abs(Of("Music/Battle").Max(s => s.volume) - full) < 0.001f, "Tutorial text doesn't lower the music");
+        MusicDirector.EndTutorialText(); Run(1);
+        Check(Of("Music/Battle").Max(s => s.volume) < full * 0.5f, "Pausing after the tutorial text lowers the music");
         SceneManager.Load("Kitchen"); Time.timeScale = 1f; Run(1);
         MusicDirector.Duck(2f); Run(0.5);
         Check(Of("Music/Battle").Max(s => s.volume) < full * 0.5f, "A fanfare lowers the music");

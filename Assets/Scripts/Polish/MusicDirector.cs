@@ -68,6 +68,12 @@ public sealed class MusicDirector : MonoBehaviour
         instance.fanfareUntil = Mathf.Max(instance.fanfareUntil, Time.unscaledTime + seconds * 0.8f);
     }
 
+    // From here on, stopped time in the tutorial means the player paused.
+    public static void EndTutorialText()
+    {
+        if (instance != null) instance.textStopsTime = false;
+    }
+
     // The last stretch of a wave: the band goes double-time until the wave ends.
     public static void StartRush()
     {
@@ -140,13 +146,13 @@ public sealed class MusicDirector : MonoBehaviour
     }
 
     // Anything that isn't the current music or ambience fades out, once its replacement can be heard:
-    // slow decoding must never leave a gap.
+    // slow decoding must never leave a gap. A skipped track that hasn't loaded yet is dropped at once.
     private void RetireOldTracks()
     {
         foreach (var player in players)
         {
             LoopPlayer current = player.IsMusic ? music : ambience;
-            if (player != current && (current == null || current.Ready)) player.Wanted = false;
+            if (player != current && (current == null || current.Ready || !player.Ready)) player.Wanted = false;
         }
     }
 
