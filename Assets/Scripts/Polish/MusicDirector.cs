@@ -77,8 +77,8 @@ public sealed class MusicDirector : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Additive) return;
-        // Tutorials stop time for every line of text, which isn't a pause.
-        textStopsTime = scene.name.EndsWith("Tutorial");
+        // The first tutorial stops time for every line of text, which isn't a pause.
+        textStopsTime = scene.name == "Tutorial";
         Track nextMusic;
         Track nextAmbience = null;
         switch (scene.name)
