@@ -147,6 +147,17 @@ static class Program
         Run(4);
         Check(Audible("Music/KitchenPrep") && Of("Music/MainMenu").Count == 0, "The scene the player reached gets its music");
 
+        Restart("MainMenu");
+        Sim.LoadSeconds["Audio/Music/Space"] = 1;
+        Sim.LoadSeconds["Audio/Music/KitchenPrep"] = 5;
+        Run(2);
+        SceneManager.Load("CutScene"); Run(0.5);
+        Sim.Now += 1; // the skipped track finishes loading while the next scene loads, between two updates
+        SceneManager.Load("KitchenPrep");
+        Run(4, () => Check(!Audible("Music/Space") && Audible("Music/MainMenu"), "A skipped track that is ready just too late never starts"));
+        Run(4);
+        Check(Audible("Music/KitchenPrep") && Of("Music/MainMenu").Count == 0, "The newest track still takes over");
+
         Sim.Broken.Add("Audio/Music/GameOver");
         SceneManager.Load("GameOver"); Run(3);
         Check(!AnyMusic(), "A track that fails to load still ends the old one");

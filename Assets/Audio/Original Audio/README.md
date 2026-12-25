@@ -14,7 +14,7 @@ The original sound effects have no files: the game synthesized them. That code i
 
 ## Bring the original audio back
 
-In `Assets/Scripts/Polish/OriginalAudio.cs`, change `Switch` to `true`. The original recordings and effects play again, and the new music, ambience and effects stay silent.
+In `Assets/Scripts/Polish/OriginalAudio.cs`, change `Switch` to `true`. The original recordings and effects play again, and the new music, ambience and effects stay silent. The new audio is still included in builds, because it is in a `Resources` folder.
 
 While the switch is off, `Assets/Editor/OriginalAudioStripper.cs` leaves these recordings out of builds so players don't download audio they can't hear.
 

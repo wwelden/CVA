@@ -146,13 +146,14 @@ public sealed class MusicDirector : MonoBehaviour
     }
 
     // Anything that isn't the current music or ambience fades out, once its replacement can be heard:
-    // slow decoding must never leave a gap. A skipped track that hasn't loaded yet is dropped at once.
+    // slow decoding must never leave a gap. A skipped track that hasn't been heard yet is dropped at once,
+    // even if it has just loaded, so it can't start on top of the old one.
     private void RetireOldTracks()
     {
         foreach (var player in players)
         {
             LoopPlayer current = player.IsMusic ? music : ambience;
-            if (player != current && (current == null || current.Ready || !player.Ready)) player.Wanted = false;
+            if (player != current && (current == null || current.Ready || !player.Heard)) player.Wanted = false;
         }
     }
 
@@ -186,6 +187,7 @@ public sealed class MusicDirector : MonoBehaviour
         public bool IsMusic { get; private set; }
         // A clip that failed to load counts as ready, so the track it replaces still fades out.
         public bool Ready => clip.loadState == AudioDataLoadState.Loaded || clip.loadState == AudioDataLoadState.Failed;
+        public bool Heard => fade > 0f;
         public bool Finished => !Wanted && fade <= 0f;
 
         private readonly AudioSource[] sources = new AudioSource[2];
