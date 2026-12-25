@@ -59,7 +59,10 @@ public class SliderScript : MonoBehaviour
         clicked = true;
         //texting.IncreaseScore(1);
         Debug.Log("Clicked");
-        GameAudio.Play(barstatus == "Good" ? Sfx.Catch : barstatus == "Bad" ? Sfx.Error : Sfx.Click, 0.8f, 0f);
+        // The last miss ends the game, which has its own sound. The original audio only had the error sound.
+        bool lastMiss = barstatus == "Bad" && lives == 1;
+        if (!lastMiss || OriginalAudio.Enabled)
+            GameAudio.Play(barstatus == "Good" ? Sfx.OvenDing : barstatus == "Bad" ? Sfx.Error : Sfx.Click, 0.8f, 0f);
         if(barstatus == "Good"){
             texting.IncreaseScore(level);
             barScripts.LevelUp();

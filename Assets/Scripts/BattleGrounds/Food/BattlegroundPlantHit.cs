@@ -35,11 +35,17 @@ public sealed class BattlegroundPlantHit : MonoBehaviour
     {
         var feedback = target.GetComponent<BattlegroundPlantHit>();
         if (feedback == null || feedback.maximumHealth <= 0f) return;
+        float previousHealth = feedback.HealthFraction * feedback.maximumHealth;
         feedback.HealthFraction = Mathf.Clamp01(remainingHealth / feedback.maximumHealth);
         feedback.DamageStage = feedback.HealthFraction <= 1f / 3f ? 2 :
             feedback.HealthFraction <= 2f / 3f ? 1 : 0;
         feedback.barUntil = Time.time + BarDuration;
-        feedback.Pulse();
+        bool pulsed = feedback.Pulse();
+
+        // Pies and tomatoes break on their first hit and already splat. Alien shots have their own sound.
+        if (feedback.maximumHealth <= 3f || previousHealth <= 0f) return;
+        if (remainingHealth <= 0f) GameAudio.Play(Sfx.DishBreak, 0.6f);
+        else if (pulsed && previousHealth - remainingHealth < 0.5f) GameAudio.Play(Sfx.Munch, 0.4f, 0.12f);
     }
 
     // Retained for single-hit foods, which disappear before a persistent health state can be shown.
@@ -66,12 +72,13 @@ public sealed class BattlegroundPlantHit : MonoBehaviour
         source.forceRenderingOff = true;
     }
 
-    private void Pulse()
+    private bool Pulse()
     {
         // Contact damage arrives every physics step; leave a gap so hits remain distinct.
-        if (Time.time < nextPulse) return;
+        if (Time.time < nextPulse) return false;
         flashUntil = Time.time + FlashDuration;
         nextPulse = Time.time + PulseInterval;
+        return true;
     }
 
     private void OnEnable()

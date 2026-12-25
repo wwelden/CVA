@@ -118,10 +118,12 @@ public class GameManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F))
         {
             ToggleFastForward();
+            GameAudio.PlayAdded(Sfx.Click, 0.6f);
         }
         if (Input.GetKeyDown(KeyCode.R))
         {
             forkMode();
+            GameAudio.PlayAdded(Sfx.Click, 0.6f);
         }
     }
 
@@ -230,7 +232,10 @@ public class GameManager : MonoBehaviour
                 if (isForkMode)
                 {
                     forkMode();
+                    int reserves = GameData.globalFoodReserves;
                     GameData.forkFood(worldPosition);
+                    // Taking food back refunds part of its cost, so no change means an empty table.
+                    GameAudio.PlayAdded(GameData.globalFoodReserves != reserves ? Sfx.Fork : Sfx.Click, 0.7f);
                 }
                 else if (paused)
                 {

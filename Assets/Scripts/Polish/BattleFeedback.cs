@@ -32,7 +32,7 @@ public static class BattleFeedback
             BattlegroundFoodBurst.Spawn(center, renderer, BattlegroundFoodBurst.Flavor.Goo);
         }
         ScorePopup(center + Vector3.up * 0.3f, "+" + points);
-        GameAudio.Play(Sfx.AlienDie, heavy ? 0.9f : 0.65f);
+        GameAudio.Play(heavy ? Sfx.BruteDie : Sfx.AlienDie, heavy ? 0.9f : 0.65f);
         CameraShake.Shake(heavy ? 0.12f : 0.035f, heavy ? 0.22f : 0.1f);
     }
 

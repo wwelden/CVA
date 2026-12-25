@@ -65,7 +65,13 @@ If you have multiple SDK versions installed, run from `ArtRefresh/PantryProwlerS
 
 The assertion harness compiles the actual `Shooter`, `PantryProwlerAnimation` and `AlienShot` sources against lightweight Unity API and collaborator stubs. It covers attack timing, cooldown, interruption and syrup recovery, projectile speed, damage, duplicate hits and cleanup. A failed assertion or compilation returns a nonzero exit code. Use `dotnet run` to execute the assertions; this project does not use a `dotnet test` adapter.
 
-[Unit tests](.github/workflows/unit-tests.yml) runs the harness on every branch push and pull request, without branch or path filters. It needs no Unity license or deployment secrets. These tests do not run Unity physics, rendering, scene wiring, collaborator implementations or a full game compilation. WebGL deployment remains a separate manual workflow; see [DEPLOYMENT.md](DEPLOYMENT.md).
+The audio checks run the actual `MusicDirector` against a simulated audio clock, and check that every sound effect, music track and scene has its files:
+
+```sh
+dotnet run --project Tests/Audio/Check.csproj --configuration Release
+```
+
+[Unit tests](.github/workflows/unit-tests.yml) runs both on every branch push and pull request, without branch or path filters. It needs no Unity license or deployment secrets. These tests do not run Unity physics, rendering, scene wiring, collaborator implementations or a full game compilation. WebGL deployment remains a separate manual workflow; see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Project layout
 
@@ -87,13 +93,26 @@ Assets/
     SaladGame/                            # veggie chopping minigame
     Oven/                                 # oven minigame
     CutScene/                             # cutscene controllers
-  Sprites/, Audio/, Prefabs/, Resources/
+  Audio/Original Audio/                   # the first music and laser recordings, switched off
+  Resources/Audio/                        # music, ambience and sound effects
+  Sprites/, Prefabs/, Resources/
 ArtRefresh/                               # notes, previews and validation for the art refresh
+Tests/Audio/                              # audio checks
 ```
 
 ## Art refresh
 
 The game's artwork was redrawn in a single cartoon style, with an original Pantry Prowler alien and new result screens. See [ArtRefresh/README.md](ArtRefresh/README.md) for what changed, previews and validation notes.
+
+## Audio
+
+The chefs' side is a small trattoria band: accordion, mandolin, upright bass, and pots and pans. The aliens bring theremins and ray guns. The band speeds up for the last 40 seconds of a wave.
+
+- `Assets/Scripts/Polish/MusicDirector.cs` picks each scene's music and background sounds and crossfades between them.
+- `Assets/Scripts/Polish/GameAudio.cs` plays sound effects. To add a variation, put `<Effect>_<number>.wav` in `Assets/Resources/Audio/Sfx`, using the next free number. Syrup has no sound yet, so it needs a `Syrup_1.wav`.
+- [Audio credits](Assets/Audio/CREDITS.md) lists where every file came from.
+
+The original music and sound effects are kept but switched off. To bring them back, set `Switch` to `true` in `Assets/Scripts/Polish/OriginalAudio.cs`; see [Original audio](Assets/Audio/Original%20Audio/README.md).
 
 ## Team
 

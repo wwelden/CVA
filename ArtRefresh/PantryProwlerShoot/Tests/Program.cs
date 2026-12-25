@@ -70,16 +70,18 @@ static class Program
             var speedObject=new GameObject();var speedShot=speedObject.Add<AlienShot>();speedShot.mSpeed=serializedSpeed;
             Call(speedShot,"Start");Check(speedShot.mSpeed==(serializedSpeed<=0f?5f:serializedSpeed),$"Serialized speed {serializedSpeed} uses fallback only when nonpositive");
         }
-        UnityEngine.Object.Shots.Clear();UnityEngine.Object.Destroyed.Clear();UnityEngine.Object.Scheduled.Clear();
+        UnityEngine.Object.Shots.Clear();UnityEngine.Object.Destroyed.Clear();UnityEngine.Object.Scheduled.Clear();GameAudio.Played.Clear();
         var food=new Collider2D {gameObject=new GameObject {tag="Food"}};
         Call(projectile,"OnTriggerEnter2D",food);Call(projectile,"OnTriggerEnter2D",food);
         Check(UnityEngine.Object.Shots.Count==1,"Overlapping hit callbacks create one impact");
+        Check(GameAudio.Played.Count==1&&GameAudio.Played[0]==Sfx.OrbHit,"Overlapping hit callbacks play one impact sound");
         Check(UnityEngine.Object.Destroyed.Count==1&&UnityEngine.Object.Destroyed[0]==projectileObject,"Hit consumes projectile once");
         Check(UnityEngine.Object.Scheduled.Count==1&&Math.Abs(UnityEngine.Object.Scheduled[0]-.3f)<.0001f,"Impact cleanup matches clip duration");
-        var missObject=new GameObject();var miss=missObject.Add<AlienShot>();miss.shot=missObject;miss.impactPrefab=new GameObject();UnityEngine.Object.Shots.Clear();
+        var missObject=new GameObject();var miss=missObject.Add<AlienShot>();miss.shot=missObject;miss.impactPrefab=new GameObject();UnityEngine.Object.Shots.Clear();GameAudio.Played.Clear();
         Call(miss,"OnTriggerEnter2D",new Collider2D{gameObject=new GameObject {tag="Other"}});Check(UnityEngine.Object.Shots.Count==0,"Unrelated contacts do not burst");
         UnityEngine.Object.Destroyed.Clear();
         miss.transform.position=new Vector3(11,0,0);Call(miss,"Update");Check(UnityEngine.Object.Shots.Count==0,"Offscreen expiry does not burst");
+        Check(GameAudio.Played.Count==0,"A shot that hits nothing makes no impact sound");
         Check(UnityEngine.Object.Destroyed.Count==1 && UnityEngine.Object.Destroyed[0]==missObject,"Offscreen expiry destroys the projectile");
         var oldObject=new GameObject();var oldShot=oldObject.Add<AlienShot>();oldShot.shot=oldObject;
         UnityEngine.Object.Destroyed.Clear();Call(oldShot,"OnTriggerEnter2D",food);Check(UnityEngine.Object.Destroyed.Count==1,"Missing optional VFX still consumes shot");
@@ -142,6 +144,12 @@ public class Pie:MonoBehaviour { public int hits; public void TakeHit() { hits++
 public class Tomato:MonoBehaviour { public int hits; public void TakeHit() { hits++; } }
 public static class BattlegroundPlantHit { public static void Flash(GameObject target) {} }
 public class AudioManager2:MonoBehaviour { public bool playLaser; }
+public enum Sfx { OrbHit }
+public static class GameAudio
+{
+    public static List<Sfx> Played = new();
+    public static void Play(Sfx sfx, float volume = 1f, float pitchJitter = 0.06f) => Played.Add(sfx);
+}
 namespace UnityEngine
 {
     public class Object

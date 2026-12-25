@@ -10,11 +10,12 @@ public class Music : MonoBehaviour
         // audioSource = GetComponent<AudioSource>();
         // audioSource.clip = audioClip;
         // audioSource.loop = true;
-        audioSource.Play();
+        PlayMusic();
     }
 
     public void PlayMusic()
     {
+        if (!OriginalAudio.Enabled) return; // the new music is in MusicDirector
         if (audioSource.isPlaying) return;
         audioSource.Play();
     }
