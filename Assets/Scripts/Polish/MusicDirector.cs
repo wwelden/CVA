@@ -153,7 +153,7 @@ public sealed class MusicDirector : MonoBehaviour
         foreach (var player in players)
         {
             LoopPlayer current = player.IsMusic ? music : ambience;
-            if (player != current && (current == null || current.Ready || !player.Heard)) player.Wanted = false;
+            if (player != current && (current == null || current.CanReplace || !player.Heard)) player.Wanted = false;
         }
     }
 
@@ -185,8 +185,10 @@ public sealed class MusicDirector : MonoBehaviour
         public string Path { get; private set; }
         public bool Wanted;
         public bool IsMusic { get; private set; }
-        // A clip that failed to load counts as ready, so the track it replaces still fades out.
-        public bool Ready => clip.loadState == AudioDataLoadState.Loaded || clip.loadState == AudioDataLoadState.Failed;
+        // A failed load still ends the old track. Otherwise wait until the new fade actually starts.
+        public bool CanReplace => Heard || clip.loadState == AudioDataLoadState.Failed;
+        private bool Started => playing && sources[active].isPlaying &&
+            (AudioSettings.dspTime >= passStart || sources[active].timeSamples > 0);
         public bool Heard => fade > 0f;
         public bool Finished => !Wanted && fade <= 0f;
 
@@ -231,9 +233,11 @@ public sealed class MusicDirector : MonoBehaviour
 
         public void Tick(float volume)
         {
-            if (Ready) fade = Mathf.MoveTowards(fade, Wanted ? 1f : 0f,
-                Time.unscaledDeltaTime / (Wanted ? FadeInSeconds : FadeOutSeconds));
-            else if (!Wanted) fade = 0f;
+            // PlayScheduled can report isPlaying during StartDelay. Keep both sources muted
+            // until the scheduled start, using sample progress when the DSP clock is frozen.
+            if (Heard || (Wanted && Started))
+                fade = Mathf.MoveTowards(fade, Wanted ? 1f : 0f,
+                    Time.unscaledDeltaTime / (Wanted ? FadeInSeconds : FadeOutSeconds));
 
             foreach (var source in sources) source.volume = baseVolume * fade * volume;
             if (clip.loadState == AudioDataLoadState.Loaded) KeepLooping();

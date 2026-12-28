@@ -34,6 +34,7 @@ static class Program
         SlowLoading();
         HiddenTab();
         VolumeAndDucking();
+        SkipDuringStartDelay();
         Console.WriteLine($"Passed {checks} audio checks using lightweight Unity API stubs. Not a Unity engine playtest.");
     }
 
@@ -167,6 +168,29 @@ static class Program
         Check(Debug.Warnings == warnings + 1, "A missing file is reported once and doesn't stop the game");
         SceneManager.Load("MainMenu"); Run(1);
         Check(Audible("Music/MainMenu"), "Music recovers after a missing file");
+    }
+
+    static void SkipDuringStartDelay()
+    {
+        foreach (bool clockRuns in new[] { true, false })
+        foreach (bool queuedPlays in new[] { true, false })
+        {
+            Sim.AudioClockRuns = clockRuns;
+            Sim.QueuedCountsAsPlaying = queuedPlays;
+            Restart("MainMenu");
+            Run(2);
+            Sim.LoadSeconds["Audio/Music/KitchenPrep"] = 3;
+            SceneManager.Load("CutScene");
+            Run(0.04, slowest: 0.005);
+            var space = Of("Music/Space").Single(source => source.Plays == 1);
+            Check(space.StartedAt > Sim.Now, "Space is scheduled but has not started");
+            SceneManager.Load("KitchenPrep");
+            Run(2, () => Check(Audible("Music/MainMenu") && !Audible("Music/Space") && !Audible("Ambience/Space"),
+                "Skipping during the start delay keeps the previous music and cancels both pending tracks"));
+            Run(3);
+            Check(Audible("Music/KitchenPrep") && Of("Music/MainMenu").Count == 0, "The replacement eventually takes over");
+        }
+        Sim.AudioClockRuns = Sim.QueuedCountsAsPlaying = true;
     }
 
     static void HiddenTab()

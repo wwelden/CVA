@@ -56,6 +56,7 @@ public class SliderScript : MonoBehaviour
 
     void Attempt()
     {
+        if (lives <= 0 || SceneFader.IsTransitioning) return;
         clicked = true;
         //texting.IncreaseScore(1);
         Debug.Log("Clicked");

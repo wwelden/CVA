@@ -19,7 +19,7 @@ static class Program
     static void Trigger(Shooter shooter) => Call(shooter, "OnTriggerEnter2D", new Collider2D { gameObject = new GameObject { tag = "Food" } });
     static void Wait(IEnumerator routine, float seconds, string label) => Check(routine.Current is WaitForSeconds w && Math.Abs(w.seconds - seconds) < .0001f, label);
     /// <summary>
-    /// Runs assertions against the linked shooting, animation and projectile sources using lightweight Unity stubs.
+    /// Runs assertions against the linked shooting, animation, projectile and oven sources using lightweight Unity stubs.
     /// </summary>
     /// <remarks>
     /// Advances coroutines manually to verify timing and cancellation without an engine scheduler.
@@ -103,10 +103,36 @@ static class Program
         var tomatoBeamObject = new GameObject(); var tomatoBeam = tomatoBeamObject.Add<AlienShot>();
         Call(tomatoBeam, "OnTriggerEnter2D", tomatoObject.Add<Collider2D>());
         Check(tomato.hits == 1, "Projectile uses the shared tomato hit method");
-        Console.WriteLine($"Passed {checks} assertions against actual Shooter, animation bridge and AlienShot source using lightweight Unity API stubs. Not a Unity engine playtest.");
+        OvenLastMiss();
+        Console.WriteLine($"Passed {checks} gameplay assertions using lightweight Unity API stubs. Not a Unity engine playtest.");
+    }
+
+    static void OvenLastMiss()
+    {
+        GameAudio.Played.Clear();
+        var oven = new GameObject().Add<SliderScript>();
+        GameObject.OvenText = new GameObject();
+        GameObject.OvenText.Add<TextScript>();
+        Call(oven, "Start");
+        GameObject.OvenText = null;
+        oven.Life1 = new GameObject();
+        oven.Life1.Add<Renderer>();
+        oven.lives = 1;
+        oven.barstatus = "Bad";
+        SceneFader.IsTransitioning = true;
+        Call(oven, "Attempt");
+        Check(oven.lives == 1 && GameAudio.Played.Count == 0, "Input during a scene change is ignored");
+        SceneFader.IsTransitioning = false;
+        Call(oven, "Attempt");
+        Check(oven.lives == 0 && GameAudio.Played.SequenceEqual(new[] { Sfx.Fail }), "Last miss plays only the result");
+        Call(oven, "Attempt");
+        Check(oven.lives == 0 && GameAudio.Played.Count == 1, "Extra input during the fade cannot cost another life or play an error");
+        SceneFader.IsTransitioning = false;
+        Call(oven, "Attempt");
+        Check(oven.lives == 0 && GameAudio.Played.Count == 1, "Zero lives also blocks input independently of the fade");
     }
 }
-// Contracts for collaborators outside the three production sources linked by Check.csproj.
+// Contracts for collaborators outside the production sources linked by Check.csproj.
 public static class GameData
 {
     public static int playerScore, highScore;
@@ -136,7 +162,7 @@ public static class BattleFeedback
     public static void AlienHit(GameObject alien) {}
 }
 public static class StatusTint { public static Color Frozen, Burning, Syrup; }
-public static class SceneFader { public static void Load(string scene) {} }
+public static class SceneFader { public static bool IsTransitioning; public static void Load(string scene) => IsTransitioning = true; }
 public class DamageReceiver:MonoBehaviour { public float damage; public void TakeDamage(float amount) { damage += amount; } }
 public class Salad:DamageReceiver {} public class Lasagna:DamageReceiver {} public class IceCream:DamageReceiver {} public class Salsa:DamageReceiver {}
 public class Pancakes:MonoBehaviour { public void Die() {} }
@@ -144,7 +170,11 @@ public class Pie:MonoBehaviour { public int hits; public void TakeHit() { hits++
 public class Tomato:MonoBehaviour { public int hits; public void TakeHit() { hits++; } }
 public static class BattlegroundPlantHit { public static void Flash(GameObject target) {} }
 public class AudioManager2:MonoBehaviour { public bool playLaser; }
-public enum Sfx { OrbHit }
+public enum Sfx { OrbHit, Error, OvenDing, Click, Success, Fail }
+public static class OriginalAudio { public static bool Enabled => false; }
+public class BarScripts : MonoBehaviour { public void LevelUp() {} }
+namespace TMPro { public class TMP_Text { public void SetText(string value) {} } }
+namespace Unity.VisualScripting {}
 public static class GameAudio
 {
     public static List<Sfx> Played = new();
@@ -166,7 +196,14 @@ namespace UnityEngine
         public Component Add(Type type){var c=(Component)Activator.CreateInstance(type);c.gameObject=this;components[type]=c;return c;}
         public T[] GetComponentsInChildren<T>() where T:Component => components.Values.OfType<T>().ToArray();
         public T GetComponent<T>() where T:Component => components.TryGetValue(typeof(T),out var c)?(T)c:null;
-        public bool CompareTag(string t)=>tag==t;public static GameObject AudioManager;public static GameObject FindGameObjectWithTag(string t)=>AudioManager;
+        public bool CompareTag(string t)=>tag==t;
+        public static GameObject AudioManager, OvenText;
+        public static GameObject FindGameObjectWithTag(string tag) => tag switch
+        {
+            "OvenText" => OvenText,
+            "GoodBar" => new GameObject(),
+            _ => AudioManager
+        };
     }
     public class Component:Object { public bool CompareTag(string tag)=>gameObject.CompareTag(tag); public T GetComponentInParent<T>() where T:Component=>gameObject.GetComponent<T>(); public T[] GetComponentsInChildren<T>() where T:Component=>gameObject.GetComponentsInChildren<T>(); public GameObject gameObject;public Transform transform=>gameObject.transform;public T GetComponent<T>() where T:Component=>gameObject.GetComponent<T>(); }
     public class MonoBehaviour:Component
@@ -176,14 +213,28 @@ namespace UnityEngine
         public object StartCoroutine(IEnumerator routine){routines.Add(routine);routine.MoveNext();return routine;}public void StopAllCoroutines()=>routines.Clear();
     }
     public class Animator:Component { readonly Dictionary<int,bool> values=new();public static int StringToHash(string s)=>s.GetHashCode();public void SetBool(int id,bool value)=>values[id]=value;public bool GetBool(string s)=>values.TryGetValue(StringToHash(s),out var v)&&v; }
+    public static class Debug { public static void Log(object message) {} }
+    public class Renderer : Component { public Material material = new(); }
+    public class Material { public Color color; }
+    public static class PlayerPrefs
+    {
+        public static int GetInt(string key, int fallback) => fallback;
+        public static void SetInt(string key, int value) {}
+    }
+    public enum KeyCode { Space }
+    public static class Input
+    {
+        public static bool GetMouseButtonDown(int button) => false;
+        public static bool GetKeyDown(KeyCode key) => false;
+    }
     public class SpriteRenderer:Component {public Color color;}
     public class Rigidbody2D:Component {public Vector2 linearVelocity;}
     public class Collider2D:Component{public bool enabled=true;}
     public class Collision2D {public GameObject gameObject;}
     public class WaitForSeconds {public float seconds;public WaitForSeconds(float value){seconds=value;}}
-    public class Transform {public Vector3 position;public Quaternion rotation;public void Translate(Vector2 v){}public Vector3 TransformPoint(Vector3 v)=>new(position.x+v.x*.34129742f,position.y+v.y*.34129742f,position.z+v.z);}
+    public class Transform {public Vector3 position, eulerAngles;public Quaternion rotation;public void Translate(Vector2 v){}public Vector3 TransformPoint(Vector3 v)=>new(position.x+v.x*.34129742f,position.y+v.y*.34129742f,position.z+v.z);}
     public struct Quaternion{public static Quaternion identity=>new();}
-    public struct Vector2 {public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 left=>new(-1,0);public static Vector2 zero=>new(0,0);public static Vector2 operator*(Vector2 a,float f)=>new(a.x*f,a.y*f);}
+    public struct Vector2 {public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 right=>new(1,0);public static Vector2 left=>new(-1,0);public static Vector2 zero=>new(0,0);public static Vector2 operator*(Vector2 a,float f)=>new(a.x*f,a.y*f);}
     public struct Vector3
     {
         public float x,y,z;
