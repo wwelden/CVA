@@ -1,29 +1,34 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Random = UnityEngine.Random;
 
+// Each name matches its recordings in Assets/Resources/Audio/Sfx: Click_1, Click_2 and so on.
 public enum Sfx
 {
     Click, Place, Throw, Splat, Syrup, AlienHit, AlienDie, Error,
-    Freeze, Burn, WaveStart, GameOver, Chop, Catch, Pause, Unpause
+    Freeze, Burn, WaveStart, GameOver, Chop, Catch, Pause, Unpause,
+    TomatoLaunch, BruteDie, AlienChatter, BruteRoar, Munch, AlienShoot, OrbHit, DishBreak,
+    FinalRush, WaveClear, OvenDing, OrderUp, Footstep, Tick, Explosion, Flyby, Success, Fail, Fork
 }
 
-// Saved volume settings, a pool for sound effects synthesized in code,
-// music volume for the existing music sources, and click sounds on every button.
+// Saved volume settings, a pool of sources for sound effects, and click sounds on every button.
+// Music and ambience are in MusicDirector. The game's first audio is in OriginalAudio, switched off.
 public sealed class GameAudio : MonoBehaviour
 {
     private const string MusicKey = "cva.musicVolume";
     private const string SfxKey = "cva.sfxVolume";
-    private const int SampleRate = 22050;
+    private const int PoolSize = 16;
 
     private static GameAudio instance;
-    private static readonly Dictionary<Sfx, AudioClip> clips = new Dictionary<Sfx, AudioClip>();
+    private static readonly Dictionary<Sfx, AudioClip[]> recordings = new Dictionary<Sfx, AudioClip[]>();
+    private static readonly Dictionary<Sfx, int> lastVariation = new Dictionary<Sfx, int>();
     private static readonly Dictionary<Sfx, float> lastPlayed = new Dictionary<Sfx, float>();
-    private readonly Dictionary<AudioSource, float> musicBaseVolume = new Dictionary<AudioSource, float>();
+    private readonly Dictionary<AudioSource, float> sceneSourceVolume = new Dictionary<AudioSource, float>();
     private readonly List<AudioSource> pool = new List<AudioSource>();
     private int next;
-    private System.Random noise = new System.Random(7);
 
     public static float MusicVolume
     {
@@ -44,12 +49,18 @@ public sealed class GameAudio : MonoBehaviour
         var go = new GameObject("Game Audio");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<GameAudio>();
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < PoolSize; i++)
         {
             var source = go.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             instance.pool.Add(source);
+        }
+        if (!OriginalAudio.Enabled)
+        {
+            // Load every effect now, so the first splat of a battle isn't late.
+            foreach (Sfx sfx in Enum.GetValues(typeof(Sfx))) Recordings(sfx);
+            go.AddComponent<MusicDirector>();
         }
         SceneManager.sceneLoaded += (_, __) => instance.OnSceneLoaded();
     }
@@ -59,39 +70,116 @@ public sealed class GameAudio : MonoBehaviour
         if (instance == null) return;
         // Many identical hits in the same instant sound like one loud click; space them out.
         float now = Time.unscaledTime;
-        if (lastPlayed.TryGetValue(sfx, out float last) && now - last < 0.035f) return;
+        if (lastPlayed.TryGetValue(sfx, out float last) && now - last < MinimumGap(sfx)) return;
+
+        AudioClip clip = OriginalAudio.Enabled ? OriginalAudio.Clip(sfx) : PickRecording(sfx);
+        if (clip == null) return;
         lastPlayed[sfx] = now;
 
-        AudioSource source = instance.pool[instance.next];
-        instance.next = (instance.next + 1) % instance.pool.Count;
+        AudioSource source = instance.FreeSource();
         source.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-        source.PlayOneShot(instance.Clip(sfx), volume * SfxVolume);
+        source.PlayOneShot(clip, volume * SfxVolume);
+
+        // Fanfares and big moments get the room to themselves.
+        if (IsFanfare(sfx) && volume * SfxVolume > 0f) MusicDirector.Duck(clip.length);
     }
 
-    public static void ApplyMusicVolume()
+    // For moments that were silent in the original game but share a sound it did have.
+    public static void PlayAdded(Sfx sfx, float volume = 1f, float pitchJitter = 0.06f)
     {
-        if (instance != null) instance.RefreshMusic();
+        if (!OriginalAudio.Enabled) Play(sfx, volume, pitchJitter);
+    }
+
+    // A source with nothing playing, because setting its pitch would bend a sound already on it.
+    // With every source busy, it's the one used longest ago.
+    private AudioSource FreeSource()
+    {
+        int pick = next;
+        for (int i = 0; i < pool.Count; i++)
+        {
+            int candidate = (next + i) % pool.Count;
+            if (pool[candidate].isPlaying) continue;
+            pick = candidate;
+            break;
+        }
+        next = (pick + 1) % pool.Count;
+        return pool[pick];
+    }
+
+    // Ticks once per second over the last seconds of a countdown.
+    public static void CountdownTick(float before, float after)
+    {
+        if (after > 0f && after < 6f && Mathf.FloorToInt(after) < Mathf.FloorToInt(before))
+            Play(Sfx.Tick, 0.6f, 0f);
+    }
+
+    private static float MinimumGap(Sfx sfx)
+    {
+        if (OriginalAudio.Enabled) return 0.035f;
+        switch (sfx)
+        {
+            // Background chatter: a crowd of aliens or salads must not drown out the player's own actions.
+            case Sfx.AlienChatter: return 1.5f;
+            case Sfx.BruteRoar: return 1f;
+            case Sfx.Munch: return 0.16f;
+            case Sfx.TomatoLaunch: return 0.08f;
+            default: return 0.035f;
+        }
+    }
+
+    private static bool IsFanfare(Sfx sfx) =>
+        sfx == Sfx.WaveStart || sfx == Sfx.WaveClear || sfx == Sfx.FinalRush ||
+        sfx == Sfx.GameOver || sfx == Sfx.Success || sfx == Sfx.Fail;
+
+    private static AudioClip[] Recordings(Sfx sfx)
+    {
+        if (recordings.TryGetValue(sfx, out AudioClip[] found)) return found;
+        var list = new List<AudioClip>();
+        while (true)
+        {
+            var clip = Resources.Load<AudioClip>("Audio/Sfx/" + sfx + "_" + (list.Count + 1));
+            if (clip == null) break;
+            list.Add(clip);
+        }
+        // Syrup is silent for now. Adding Syrup_1.wav is all it takes to give it a sound.
+        if (list.Count == 0 && sfx != Sfx.Syrup) Debug.LogWarning("No recording for sound effect " + sfx);
+        recordings[sfx] = list.ToArray();
+        return recordings[sfx];
+    }
+
+    // A random recording, never the same one twice in a row.
+    private static AudioClip PickRecording(Sfx sfx)
+    {
+        AudioClip[] options = Recordings(sfx);
+        if (options.Length == 0) return null;
+        int pick = Random.Range(0, options.Length);
+        if (options.Length > 1 && lastVariation.TryGetValue(sfx, out int last) && pick == last)
+            pick = (pick + Random.Range(1, options.Length)) % options.Length;
+        lastVariation[sfx] = pick;
+        return options[pick];
     }
 
     private void OnSceneLoaded()
     {
-        RefreshMusic();
+        OriginalAudio.SilenceRecordings();
+        RefreshSceneSources();
         AddButtonClicks();
     }
 
     private void LateUpdate()
     {
-        // Music sources configure themselves in Start, so keep re-applying the multiplier.
+        // Sources in a scene configure themselves in Start, so keep re-applying the multiplier.
         float music = MusicVolume;
-        foreach (var pair in musicBaseVolume)
+        foreach (var pair in sceneSourceVolume)
             if (pair.Key != null) pair.Key.volume = pair.Value * music;
     }
 
-    private void RefreshMusic()
+    // Audio sources placed in a scene follow the music slider, except the laser, which is an effect.
+    private void RefreshSceneSources()
     {
         var stale = new List<AudioSource>();
-        foreach (var key in musicBaseVolume.Keys) if (key == null) stale.Add(key);
-        foreach (var key in stale) musicBaseVolume.Remove(key);
+        foreach (var key in sceneSourceVolume.Keys) if (key == null) stale.Add(key);
+        foreach (var key in stale) sceneSourceVolume.Remove(key);
 
         var laserSources = new HashSet<AudioSource>();
         foreach (var manager in FindObjectsByType<AudioManager2>(FindObjectsInactive.Include))
@@ -99,8 +187,9 @@ public sealed class GameAudio : MonoBehaviour
 
         foreach (var source in FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
         {
-            if (pool.Contains(source) || laserSources.Contains(source)) continue;
-            if (!musicBaseVolume.ContainsKey(source)) musicBaseVolume[source] = source.volume;
+            // Sources on this object are the effect pool and MusicDirector's, which set their own volume.
+            if (source.gameObject == gameObject || laserSources.Contains(source)) continue;
+            if (!sceneSourceVolume.ContainsKey(source)) sceneSourceVolume[source] = source.volume;
         }
     }
 
@@ -118,103 +207,4 @@ public sealed class GameAudio : MonoBehaviour
     }
 
     private sealed class ClickSoundTag : MonoBehaviour { }
-
-    // ---------- synthesis ----------
-
-    private AudioClip Clip(Sfx sfx)
-    {
-        if (clips.TryGetValue(sfx, out AudioClip clip)) return clip;
-        float[] data = Synthesize(sfx);
-        clip = AudioClip.Create("sfx_" + sfx, data.Length, 1, SampleRate, false);
-        clip.SetData(data, 0);
-        clips[sfx] = clip;
-        return clip;
-    }
-
-    private float[] Synthesize(Sfx sfx)
-    {
-        switch (sfx)
-        {
-            case Sfx.Click: return Tone(0.045f, 1100f, 900f, Wave.Sine, 0.5f);
-            case Sfx.Place: return Mix(Tone(0.12f, 190f, 90f, Wave.Sine, 0.9f), Noise(0.05f, 0.25f, 0.4f));
-            case Sfx.Throw: return Noise(0.14f, 0.35f, 0.12f, rising: true);
-            case Sfx.Splat: return Mix(Noise(0.13f, 0.6f, 0.08f), Tone(0.08f, 260f, 120f, Wave.Sine, 0.4f));
-            case Sfx.Syrup: return Tone(0.22f, 420f, 160f, Wave.Sine, 0.6f, wobble: 18f);
-            case Sfx.AlienHit: return Tone(0.06f, 420f, 260f, Wave.Square, 0.25f);
-            case Sfx.AlienDie: return Mix(Tone(0.26f, 760f, 140f, Wave.Square, 0.25f), Noise(0.12f, 0.3f, 0.2f));
-            case Sfx.Error: return Concat(Tone(0.07f, 150f, 150f, Wave.Square, 0.3f), Silence(0.03f), Tone(0.07f, 130f, 130f, Wave.Square, 0.3f));
-            case Sfx.Freeze: return Mix(Tone(0.45f, 1560f, 1760f, Wave.Sine, 0.25f, wobble: 9f), Tone(0.45f, 2340f, 2640f, Wave.Sine, 0.15f, wobble: 11f));
-            case Sfx.Burn: return Mix(Noise(0.45f, 0.45f, 0.5f), Tone(0.45f, 90f, 60f, Wave.Sine, 0.4f));
-            case Sfx.WaveStart: return Concat(Tone(0.09f, 523f, 523f, Wave.Square, 0.22f), Tone(0.09f, 659f, 659f, Wave.Square, 0.22f), Tone(0.09f, 784f, 784f, Wave.Square, 0.22f), Tone(0.2f, 1046f, 1046f, Wave.Square, 0.22f));
-            case Sfx.GameOver: return Concat(Tone(0.2f, 392f, 392f, Wave.Square, 0.22f), Tone(0.2f, 330f, 330f, Wave.Square, 0.22f), Tone(0.45f, 262f, 240f, Wave.Square, 0.22f));
-            case Sfx.Chop: return Mix(Noise(0.05f, 0.5f, 0.02f), Tone(0.04f, 1800f, 1200f, Wave.Sine, 0.25f));
-            case Sfx.Catch: return Tone(0.09f, 660f, 990f, Wave.Sine, 0.45f);
-            case Sfx.Pause: return Concat(Tone(0.06f, 620f, 620f, Wave.Sine, 0.4f), Tone(0.08f, 420f, 420f, Wave.Sine, 0.4f));
-            case Sfx.Unpause: return Concat(Tone(0.06f, 420f, 420f, Wave.Sine, 0.4f), Tone(0.08f, 620f, 620f, Wave.Sine, 0.4f));
-            default: return Silence(0.01f);
-        }
-    }
-
-    private enum Wave { Sine, Square }
-
-    private static float[] Tone(float seconds, float startHz, float endHz, Wave wave, float gain, float wobble = 0f)
-    {
-        int n = Mathf.CeilToInt(seconds * SampleRate);
-        var data = new float[n];
-        double phase = 0;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)n;
-            float hz = Mathf.Lerp(startHz, endHz, t);
-            if (wobble > 0f) hz *= 1f + 0.04f * Mathf.Sin(2f * Mathf.PI * wobble * i / SampleRate);
-            phase += 2 * Mathf.PI * hz / SampleRate;
-            float s = Mathf.Sin((float)phase);
-            if (wave == Wave.Square) s = s >= 0 ? 0.6f : -0.6f;
-            data[i] = s * gain * Envelope(t, 0.02f);
-        }
-        return data;
-    }
-
-    private float[] Noise(float seconds, float gain, float smoothing, bool rising = false)
-    {
-        int n = Mathf.CeilToInt(seconds * SampleRate);
-        var data = new float[n];
-        float prev = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)n;
-            float raw = (float)(noise.NextDouble() * 2 - 1);
-            // One-pole low-pass: higher smoothing = duller, thuddier noise.
-            prev = Mathf.Lerp(raw, prev, smoothing);
-            float env = rising ? Mathf.Sin(t * Mathf.PI) : Envelope(t, 0.01f);
-            data[i] = prev * gain * env;
-        }
-        return data;
-    }
-
-    private static float Envelope(float t, float attack)
-    {
-        float a = Mathf.Clamp01(t / attack);
-        return a * (1f - t) * (1f - t);
-    }
-
-    private static float[] Silence(float seconds) => new float[Mathf.CeilToInt(seconds * SampleRate)];
-
-    private static float[] Mix(float[] a, float[] b)
-    {
-        var data = new float[Mathf.Max(a.Length, b.Length)];
-        for (int i = 0; i < data.Length; i++)
-            data[i] = Mathf.Clamp((i < a.Length ? a[i] : 0f) + (i < b.Length ? b[i] : 0f), -1f, 1f);
-        return data;
-    }
-
-    private static float[] Concat(params float[][] parts)
-    {
-        int length = 0;
-        foreach (var p in parts) length += p.Length;
-        var data = new float[length];
-        int offset = 0;
-        foreach (var p in parts) { p.CopyTo(data, offset); offset += p.Length; }
-        return data;
-    }
 }

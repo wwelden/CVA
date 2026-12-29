@@ -11,6 +11,7 @@ public class ShipScaler : MonoBehaviour
 
     void Start()
     {
+        GameAudio.Play(Sfx.Flyby, 0.8f, 0f);
         ship.transform.localScale = new Vector3(scale, scale, scale);
     }
 

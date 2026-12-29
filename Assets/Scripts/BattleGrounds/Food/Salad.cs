@@ -26,6 +26,7 @@ public class Salad : MonoBehaviour
   public void ThrowTomato(){
    Tomato tomato = Instantiate(tomatoPrefab, Position, Quaternion.identity);
    GameData.tomatos.Add(tomato);
+   GameAudio.Play(Sfx.TomatoLaunch, 0.3f, 0.1f);
   }
 
   public void TakeDamage(float damage){

@@ -12,6 +12,8 @@ public class playerController : MonoBehaviour
     public Vector2 moveDir;
     public float timer;
     public Rigidbody2D rb;
+    private const float StepSeconds = 0.32f;
+    private float nextStep;
     public void Start()
     {
         playerControls.Enable();
@@ -24,6 +26,10 @@ public class playerController : MonoBehaviour
       timer = PlayerPrefs.GetFloat("Timer");
         if (timer > 0){
             moveDir = playerControls.ReadValue<Vector2>();
+        }
+        if (timer > 0 && moveDir.sqrMagnitude > 0.01f && Time.time >= nextStep){
+            nextStep = Time.time + StepSeconds;
+            GameAudio.Play(Sfx.Footstep, 0.3f, 0.1f);
         }
 
    

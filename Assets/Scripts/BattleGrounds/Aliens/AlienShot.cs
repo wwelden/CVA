@@ -56,6 +56,7 @@ public class AlienShot : MonoBehaviour
         else if (pie != null) pie.TakeHit();
         else if (tomato != null) tomato.TakeHit();
 
+        GameAudio.Play(Sfx.OrbHit, 0.45f);
         if (impactPrefab != null)
         {
             GameObject impact = Instantiate(impactPrefab, transform.position, Quaternion.identity);

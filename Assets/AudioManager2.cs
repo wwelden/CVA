@@ -19,12 +19,17 @@ public class AudioManager2 : MonoBehaviour
 
 
     private void Start(){
+        if (!OriginalAudio.Enabled) return; // the new music is in MusicDirector
         musicSource.clip = background;
         musicSource.loop = true;
         musicSource.Play();
     }
 
     void Update(){
+        if(playLaser && !OriginalAudio.Enabled){
+            GameAudio.Play(Sfx.AlienShoot, 0.5f);
+            playLaser = false;
+        }
         if(playLaser){
             if (laserBaseVolume < 0f) laserBaseVolume = laserSource.volume;
             laserSource.volume = laserBaseVolume * GameAudio.SfxVolume;

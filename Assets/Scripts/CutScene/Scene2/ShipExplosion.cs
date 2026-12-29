@@ -36,6 +36,7 @@ public class ShipExplosion : MonoBehaviour
     public void SpawnBlast()
     {
         Blast blast = Instantiate(blastPrefab, transform.position, Quaternion.identity);
+        GameAudio.Play(Sfx.Explosion);
     }
 
 }
