@@ -34,7 +34,7 @@ static class Program
         SlowLoading();
         HiddenTab();
         VolumeAndDucking();
-        SkipDuringStartDelay();
+        SkipAroundPlaybackStart();
         Console.WriteLine($"Passed {checks} audio checks using lightweight Unity API stubs. Not a Unity engine playtest.");
     }
 
@@ -170,7 +170,7 @@ static class Program
         Check(Audible("Music/MainMenu"), "Music recovers after a missing file");
     }
 
-    static void SkipDuringStartDelay()
+    static void SkipAroundPlaybackStart()
     {
         foreach (bool clockRuns in new[] { true, false })
         foreach (bool queuedPlays in new[] { true, false })
@@ -189,6 +189,26 @@ static class Program
                 "Skipping during the start delay keeps the previous music and cancels both pending tracks"));
             Run(3);
             Check(Audible("Music/KitchenPrep") && Of("Music/MainMenu").Count == 0, "The replacement eventually takes over");
+
+            // Switch on the first frame Space is audible, before another Update can retire MainMenu.
+            Restart("MainMenu");
+            Run(2);
+            Sim.LoadSeconds["Audio/Music/KitchenPrep"] = 3;
+            SceneManager.Load("CutScene");
+            Run(0.04, slowest: 0.005);
+            space = Of("Music/Space").Single(source => source.Plays == 1);
+            double firstFrame = space.StartedAt + 0.001;
+            Check(firstFrame > Sim.Now && !Audible("Music/Space"), "Space is still waiting to play");
+            Time.unscaledDeltaTime = (float)(firstFrame - Sim.Now);
+            Sim.Now = firstFrame;
+            Call("Update");
+            Check(Audible("Music/Space") && Audible("Music/MainMenu"), "The crossfade has just started");
+            SceneManager.Load("KitchenPrep");
+            Run(2);
+            Check(Audible("Music/Space") && Of("Music/MainMenu").Count == 0,
+                "Only Space continues while KitchenPrep loads after the first audible frame");
+            Run(3);
+            Check(Audible("Music/KitchenPrep") && Of("Music/Space").Count == 0, "KitchenPrep replaces Space");
         }
         Sim.AudioClockRuns = Sim.QueuedCountsAsPlaying = true;
     }

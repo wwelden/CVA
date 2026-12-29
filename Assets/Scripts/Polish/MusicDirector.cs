@@ -145,30 +145,25 @@ public sealed class MusicDirector : MonoBehaviour
         if (current != null) current.Wanted = true;
     }
 
-    // Anything that isn't the current music or ambience fades out, once its replacement can be heard:
-    // slow decoding must never leave a gap. A skipped track that hasn't been heard yet is dropped at once,
-    // even if it has just loaded, so it can't start on top of the old one.
-    private void RetireOldTracks()
-    {
-        foreach (var player in players)
-        {
-            LoopPlayer current = player.IsMusic ? music : ambience;
-            if (player != current && (current == null || current.CanReplace || !player.Heard)) player.Wanted = false;
-        }
-    }
-
     private void Update()
     {
-        RetireOldTracks();
-
         float target = Time.timeScale == 0f && !textStopsTime ? PausedLevel : 1f;
         if (Time.unscaledTime < fanfareUntil) target = Mathf.Min(target, FanfareLevel);
         level = Mathf.MoveTowards(level, target, Time.unscaledDeltaTime * (target < level ? 6f : 1.5f));
 
         float volume = level * GameAudio.MusicVolume;
+        // Start fading out the predecessor on the very frame its replacement becomes audible.
+        // Another scene can load before the next Update.
+        music?.Tick(volume);
+        ambience?.Tick(volume);
         for (int i = players.Count - 1; i >= 0; i--)
         {
             LoopPlayer player = players[i];
+            LoopPlayer current = player.IsMusic ? music : ambience;
+            if (player == current) continue;
+
+            // Keep the previous track through slow loads, but never start an unheard skipped track.
+            if (current == null || current.CanReplace || !player.Heard) player.Wanted = false;
             player.Tick(volume);
             if (!player.Finished) continue;
             player.Release();
